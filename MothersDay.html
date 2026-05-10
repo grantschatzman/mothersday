@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mother's Day</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Courier New', monospace;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#cutscene-container {
+    position: relative;
+    width: 100vw;
+    max-width: 900px;
+    height: 100vh;
+    max-height: 600px;
+    overflow: hidden;
+    background: #f2e09c;
+}
+
+#background {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+}
+
+#sprite-maildeer {
+    position: absolute;
+    bottom: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 60%;
+    image-rendering: pixelated;
+    z-index: 10;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+}
+#sprite-maildeer.visible { opacity: 1; }
+
+#dialogue-box {
+    position: absolute;
+    left: 5%;
+    width: 90%;
+    padding: 14px 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(245,230,211,0.5);
+    color: #F5E6D3;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(13px, 2vw, 16px);
+    line-height: 1.6;
+    z-index: 110;
+    max-height: 40vh;
+    overflow-y: auto;
+    visibility: hidden;
+}
+.narrator-style  { background: rgba(61,90,107,0.95); }
+.voice-style     { background: rgba(139,69,69,0.95); }
+.internal-style  { background: rgba(75,75,95,0.95); font-style: italic; }
+.position-top    { top: 5%; }
+.position-center { top: 50%; transform: translateY(-50%); }
+.position-bottom { bottom: 5%; }
+
+#speaker-name {
+    font-size: 0.82em;
+    color: #D4A574;
+    margin-bottom: 6px;
+    font-weight: bold;
+    display: none;
+}
+
+#choices-container {
+    position: absolute;
+    bottom: 5%;
+    left: 5%;
+    width: 90%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 200;
+    max-height: 70vh;
+    overflow-y: auto;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+}
+#choices-container.visible { opacity: 1; pointer-events: auto; }
+
+.choice-btn {
+    background: rgba(139,69,69,0.9);
+    color: #F5E6D3;
+    border: 1px solid rgba(245,230,211,0.5);
+    padding: 10px 16px;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(12px, 1.8vw, 15px);
+    cursor: pointer;
+    border-radius: 3px;
+    text-align: left;
+    touch-action: manipulation;
+    transition: background 0.2s;
+}
+.choice-btn:hover { background: rgba(169,89,89,0.95); }
+
+#input-container {
+    position: absolute;
+    bottom: 5%;
+    left: 5%;
+    width: 90%;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+}
+#input-container.visible { opacity: 1; pointer-events: auto; }
+
+#name-input {
+    width: 100%;
+    background: rgba(0,0,0,0.75);
+    color: #F5E6D3;
+    border: 1px solid rgba(245,230,211,0.6);
+    padding: 10px 14px;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(13px, 2vw, 15px);
+    border-radius: 3px;
+    margin-bottom: 8px;
+}
+#name-input:focus { outline: none; border-color: #D4A574; }
+#name-input.shake { animation: shake 0.4s ease; }
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-7px); }
+    40%      { transform: translateX(7px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+}
+
+#submit-name-btn {
+    background: rgba(139,69,69,0.9);
+    color: #F5E6D3;
+    border: 1px solid rgba(245,230,211,0.5);
+    padding: 8px 24px;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(12px, 1.8vw, 14px);
+    cursor: pointer;
+    border-radius: 3px;
+    touch-action: manipulation;
+    transition: background 0.2s;
+}
+#submit-name-btn:hover { background: rgba(169,89,89,0.95); }
+
+#m-bubble {
+    position: absolute;
+    top: 25%;
+    right: 5%;
+    max-width: 200px;
+    background: rgba(61,90,107,0.95);
+    color: #F5E6D3;
+    border: 1px solid rgba(245,230,211,0.5);
+    padding: 10px 13px;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(11px, 1.5vw, 13px);
+    border-radius: 4px;
+    z-index: 115;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+}
+#m-bubble.visible { opacity: 1; }
+
+/* Knock bubbles */
+.knock-bubble {
+    position: absolute;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(20px, 3.5vw, 32px);
+    font-weight: bold;
+    color: #F5E6D3;
+    text-shadow: 3px 3px 0 rgba(139,69,69,0.9), -1px -1px 0 #000;
+    z-index: 90;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    animation: wobble 0.45s ease infinite alternate;
+}
+.knock-bubble.visible { opacity: 1; }
+@keyframes wobble {
+    from { transform: rotate(-6deg) scale(1); }
+    to   { transform: rotate(6deg) scale(1.08); }
+}
+
+/* Notepad */
+#notepad-display {
+    position: absolute;
+    top: 3%;
+    left: 3%;
+    width: 94%;
+    height: 94%;
+    background: #faf6e8;
+    color: #1a1a1a;
+    border: 2px solid #8B7355;
+    border-radius: 4px;
+    padding: 18px 20px 60px;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(11px, 1.6vw, 13px);
+    line-height: 1.75;
+    z-index: 120;
+    overflow-y: auto;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+}
+#notepad-display.visible { opacity: 1; pointer-events: auto; }
+#notepad-display h3 {
+    text-align: center;
+    font-size: 1.15em;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #8B7355;
+    padding-bottom: 8px;
+}
+.notepad-prompt { margin-bottom: 12px; }
+.notepad-label  { color: #8B4545; font-weight: bold; margin-bottom: 5px; }
+.notepad-example { font-style: italic; color: #3a3a3a; }
+#notepad-btns {
+    position: absolute;
+    bottom: 10px;
+    left: 0;
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    padding: 0 16px;
+    justify-content: flex-end;
+}
+.notepad-btn {
+    background: rgba(139,69,69,0.9);
+    color: #F5E6D3;
+    border: 1px solid rgba(245,230,211,0.5);
+    padding: 7px 14px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    touch-action: manipulation;
+    transition: background 0.2s;
+}
+.notepad-btn:hover { background: rgba(169,89,89,0.95); }
+
+/* Postscript */
+#postscript-display {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    width: 80%;
+    max-width: 400px;
+    background: #faf6e8;
+    color: #1a1a1a;
+    border: 2px solid #8B7355;
+    border-radius: 4px;
+    padding: 24px 28px;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(12px, 1.8vw, 15px);
+    line-height: 2;
+    z-index: 120;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+    text-align: center;
+}
+#postscript-display.visible { opacity: 1; }
+
+/* Credits */
+#credits-box {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.93);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.8s ease;
+}
+#credits-box.visible { opacity: 1; pointer-events: auto; }
+#credit-line {
+    color: #F5E6D3;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(14px, 2.5vw, 20px);
+    line-height: 1.9;
+    opacity: 0;
+    transition: opacity 1s ease;
+}
+#credit-line.visible { opacity: 1; }
+
+#controls {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 200;
+}
+.ctrl-btn {
+    background: rgba(0,0,0,0.55);
+    color: #F5E6D3;
+    border: 1px solid rgba(245,230,211,0.35);
+    padding: 7px 12px;
+    min-height: 36px;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 2px;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.ctrl-btn:hover { background: rgba(50,50,50,0.8); }
+
+#screen-fade {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    z-index: 500;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+}
+#screen-fade.active { opacity: 1; }
+
+/* Title screen */
+#title-screen {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 90;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.8s ease;
+}
+#title-screen.visible { opacity: 1; pointer-events: auto; }
+#title-card {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+}
+#title-letter {
+    display: block;
+    width: clamp(240px, 78vw, 580px);
+    image-rendering: pixelated;
+}
+#title-text {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #2C1810;
+    font-family: 'Courier New', monospace;
+    font-size: clamp(20px, 4.5vw, 40px);
+    font-weight: bold;
+    text-align: center;
+    width: 72%;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.18);
+}
+#title-sub {
+    position: absolute;
+    bottom: 16%;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(44,24,16,0.55);
+    font-family: 'Courier New', monospace;
+    font-size: clamp(9px, 1.4vw, 12px);
+    white-space: nowrap;
+    animation: blink 1.6s ease infinite;
+}
+@keyframes blink {
+    0%, 100% { opacity: 0.6; }
+    50%       { opacity: 0.15; }
+}
+
+@media (max-width: 600px) {
+    #cutscene-container { max-height: 100vh; }
+    .notepad-btn { font-size: 11px; padding: 6px 10px; }
+    #title-text { font-size: clamp(15px, 5vw, 28px); }
+    .choice-btn { padding: 12px 14px; }
+}
+@media (max-width: 1400px) and (orientation: landscape) {
+    #choices-container { bottom: 18%; }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+    #sprite-maildeer { height: 72%; bottom: 0; }
+    #dialogue-box { max-height: 30vh; font-size: 13px; }
+    #choices-container { bottom: 4%; max-height: 55vh; }
+    #notepad-display { font-size: 11px; padding: 12px 14px 50px; }
+}
+</style>
+</head>
+<body>
+<div id="cutscene-container">
+
+    <img id="background" src="./Apt119.png" alt="">
+    <img id="sprite-maildeer" src="./MailDeer.png" alt="Mail Deer">
+
+    <!-- Title screen -->
+    <div id="title-screen">
+        <div id="title-card">
+            <img id="title-letter" src="./Letter.png" alt="">
+            <div id="title-text">Happy Mother's Day</div>
+            <div id="title-sub">click anywhere to begin</div>
+        </div>
+    </div>
+
+    <!-- Knock bubbles — static HTML, init-time listeners -->
+    <div class="knock-bubble" id="knock1" style="top:18%;left:18%;">KNOCK</div>
+    <div class="knock-bubble" id="knock2" style="top:38%;left:62%;">KNOCK</div>
+
+    <div id="dialogue-box">
+        <div id="speaker-name"></div>
+        <div id="dialogue-text"></div>
+    </div>
+
+    <div id="choices-container"></div>
+
+    <div id="input-container">
+        <input type="text" id="name-input" placeholder="Type a name..." maxlength="40" autocomplete="off">
+        <button id="submit-name-btn">Send</button>
+    </div>
+
+    <div id="m-bubble"></div>
+
+    <!-- Notepad — static HTML -->
+    <div id="notepad-display">
+        <h3>Mother's Day Writing Prompt</h3>
+        <div class="notepad-prompt">
+            Welcome! Today, we'll do a <strong>quick-write.</strong><br>
+            What do you and your mom like to do together?<br>
+            Don't hit send yet! Write for the full time.
+        </div>
+        <div class="notepad-label">Teacher Example:</div>
+        <div class="notepad-example">
+            One of my mom's favorite things to do is go thrifting. That lady loves to find a good deal. Over the years, she has found antique couches and chairs gathering dust in Goodwill; designer clothes tucked between racks of estate sale junk; and creative lamp/lampshade combos waiting to be discovered. Not to mention, like, one million pillows. Her secret, I think, is that she's not afraid to do a little work to make something shine. Sure, maybe the chair has a stain, but it's got good "bones", she says — hardwood construction, artful joinery, and the ability to last another eighty years with a bit of reupholstering.
+            <br><br>
+            Some of those same proclivities found their way down to me. Malls and regular stores are boring, to me, compared to the potential discovery of a five-dollar bin in a secondhand shop that you happen to know gets its stuff from the rich neighborhood next door. I hope that someday, I'll be as good as she is at not just finding special things, but making things special. A mom trick, I guess — and maybe it's the trick to mothering? Lord knows I wasn't an easy kid, but hey: a bit of reupholstering, and I might make it another 80 years.
+        </div>
+        <div id="notepad-btns">
+            <button class="notepad-btn" id="notepad-away-btn">Put it away</button>
+        </div>
+    </div>
+
+    <!-- Postscript — static HTML -->
+    <div id="postscript-display">
+        Mom,<br>
+        If you're reading this,<br>
+        Dad has the Mimi treats.<br>
+        Or maybe Steph.<br>
+        But, like, no way they didn't get the treats.<br><br>
+        Love always,<br>
+        Grant
+    </div>
+
+    <!-- Credits — static HTML -->
+    <div id="credits-box">
+        <div id="credit-line"></div>
+    </div>
+
+    <div id="controls">
+        <button class="ctrl-btn" id="back-btn" style="display:none;">&#8592;</button>
+        <button class="ctrl-btn" id="fwd-btn">&#8594;</button>
+        <button class="ctrl-btn" id="vol-btn">&#9835;&#9835;</button>
+    </div>
+
+    <div id="screen-fade"></div>
+</div>
+
+<script>
+const ASSET_BASE = ".";
+
+// ── Music ────────────────────────────────────────────────────────────────────
+const MUSIC_TRACKS = {
+    beesHouse: ASSET_BASE + "/BeesHouse.mp3",
+    catCafe2:  ASSET_BASE + "/CatCafe2.mp3",
+};
+
+const audioTracks = {};
+let currentTrackKey = null;
+let audioUnlocked  = false;
+let masterVol      = 0.7;
+let volIdx         = 0;
+const volLevels    = [0.7, 0.35, 0];
+const volLabels    = ['&#9835;&#9835;', '&#9835;', '&#10005;'];
+
+Object.entries(MUSIC_TRACKS).forEach(([key, src]) => {
+    const a = new Audio(src);
+    a.loop = true;
+    a.volume = 0;
+    audioTracks[key] = a;
+});
+
+function unlockAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    Object.entries(audioTracks).forEach(([key, a]) => {
+        a.play().then(() => {
+            if (key !== currentTrackKey) a.pause();
+        }).catch(() => {});
+    });
+}
+document.addEventListener('touchstart', unlockAudio, { once: true });
+document.addEventListener('click',      unlockAudio, { once: true });
+
+function fadeVol(audio, from, to, ms, cb) {
+    const steps = 30, iv = ms / steps, delta = (to - from) / steps;
+    let n = 0;
+    const t = setInterval(() => {
+        n++;
+        audio.volume = Math.max(0, Math.min(1, from + delta * n));
+        if (n >= steps) { clearInterval(t); if (cb) cb(); }
+    }, iv);
+}
+
+function playMusic(key) {
+    if (currentTrackKey === key) return;
+    if (currentTrackKey) {
+        const old = audioTracks[currentTrackKey];
+        fadeVol(old, old.volume, 0, 2500, () => { old.pause(); old.currentTime = 0; });
+    }
+    currentTrackKey = key;
+    const track = audioTracks[key];
+    track.currentTime = 0;
+    track.volume = 0;
+    track.play().catch(() => {});
+    fadeVol(track, 0, masterVol, 2000);
+}
+
+// ── State ────────────────────────────────────────────────────────────────────
+let sceneHistory   = [];
+let currentSceneId = null;
+let favKidName     = "";
+let typewriterTid  = null;
+let autoNextTid    = null;
+let mBubbleTid     = null;
+let mBubbleIdx     = 0;
+
+const mMessages = [
+    "Sorry, I really need to know.",
+    "It's okay, just say it!",
+    "Really, everyone has a favorite. It's not a crime or anything."
+];
+
+// ── Scene definitions ────────────────────────────────────────────────────────
+const scenes = {
+    title: {
+        background: "Apt119.png",
+        showTitle: true,
+        music: "beesHouse",
+        next: "start"
+    },
+    start: {
+        background: "Apt119.png",
+        dialogue: "It's Mother's Day, and here in your apartment, everything smells like flowers and sweet snacks waiting to be eaten. Looks like TODD remembered your favorite: (...) sugar. (/...)\n\nJust as you begin to wonder where \"here\" is, there's a knock at your door.",
+        dialogueStyle: "narrator", dialoguePosition: "top",
+        music: "beesHouse",
+        choices: [
+            { text: "Answer it",  next: "B1" },
+            { text: "Ignore it",  next: "A1" }
+        ]
+    },
+    A1: {
+        background: "Apt119.png",
+        dialogue: "You ignore the sound and begin to look around your apartment for the goodies that TODD must be hiding. The knock repeats.",
+        dialogueStyle: "narrator", dialoguePosition: "top",
+        knockEffect: true,
+        choices: [
+            { text: "Answer it",  next: "B1" },
+            { text: "Ignore it",  next: "A2" }
+        ]
+    },
+    A2: {
+        background: "Apt119.png",
+        dialogue: "You begin opening cupboards only to discover that all of them are empty. Looks like the Developer didn't bother with assets for those.\n\nThe knock repeats.",
+        dialogueStyle: "narrator", dialoguePosition: "top",
+        knockEffect: true,
+        choices: [
+            { text: "Answer it",  next: "B1" },
+            { text: "Ignore it",  next: "A3" }
+        ]
+    },
+    A3: {
+        background: "Apt119.png",
+        dialogue: "The knock repeats.",
+        dialogueStyle: "narrator", dialoguePosition: "top",
+        knockEffect: true,
+        choices: [
+            { text: "Answer it",  next: "B1" },
+            { text: "Ignore it",  next: "A3" }
+        ]
+    },
+    B1: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "\"Hi there! I'm your new mail deer. That's, um, totally normal in stuff like this. In fact, I do this all the time for another game, but given that it's Mother's Day and all, I'm making special deliveries — and hoping nobody tells my other developers.\"",
+        dialogueStyle: "voice", dialoguePosition: "top",
+        speaker: "Mail Deer", next: "B1b"
+    },
+    B1b: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "\"Anyway, it's my first time to this building, so you'll have to help me find any deliveries for you.\"",
+        dialogueStyle: "voice", dialoguePosition: "top",
+        speaker: "Mail Deer", next: "B1c"
+    },
+    B1c: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "\"I'll just need to know: Who's your favorite kid?\"",
+        dialogueStyle: "voice", dialoguePosition: "top",
+        speaker: "Mail Deer", next: "C1_input"
+    },
+    C1_input: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "(Type a name in the field below.)",
+        dialogueStyle: "internal", dialoguePosition: "top",
+        showInput: true
+    },
+    C1a: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "\"Hehe, I'm just kidding! I love a little Mother's Day prank. But hey, good to know. I'll just write that down here for future reference... {NAME}, huh...\"",
+        dialogueStyle: "voice", dialoguePosition: "top",
+        speaker: "Mail Deer", next: "C1b"
+    },
+    C1b: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "\"Anyway, I stopped by GRANT's house earlier to check for any deliveries. I didn't see anything in the mailbox, so I let myself in and went through their desk in case, you know, they forgot to mail it or something.\"",
+        dialogueStyle: "voice", dialoguePosition: "top",
+        speaker: "Mail Deer", next: "C1c"
+    },
+    C1c: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "\"I didn't find any letters, but I did find this notepad sort of just sitting there. I figured, it's kind of like a letter, right?\"",
+        dialogueStyle: "voice", dialoguePosition: "top",
+        speaker: "Mail Deer", next: "C1d"
+    },
+    C1d: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "\"So, special delivery! Here, take it.\"",
+        dialogueStyle: "voice", dialoguePosition: "top",
+        speaker: "Mail Deer",
+        choices: [
+            { text: "Take the notepad",  next: "D1" },
+            { text: "Politely decline",  next: "C2" }
+        ]
+    },
+    C2: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "\"Um, so the thing is, I kinda don't want GRANT knowing I went through their stuff. Do you think you could just take it and return it to them anyway?\"",
+        dialogueStyle: "voice", dialoguePosition: "top",
+        speaker: "Mail Deer",
+        choices: [
+            { text: "Take the notepad",       next: "D1" },
+            { text: "Less politely decline",  next: "C3" }
+        ]
+    },
+    C3: {
+        background: "Hallway.png",
+        sprite: "maildeer",
+        dialogue: "\"Oh, wow, will you look at the time? Lots of deliveries to make! It was great meeting you.\"",
+        dialogueStyle: "voice", dialoguePosition: "top",
+        speaker: "Mail Deer",
+        deerExit: true,
+        autoNext: "D1", autoNextDelay: 3200
+    },
+    D1: {
+        background: "Apt119.png",
+        dialogue: "At the top of the page, you see the title, \"Mother's Day Writing Prompt.\"",
+        dialogueStyle: "narrator", dialoguePosition: "top",
+        choices: [
+            { text: "Read the page",
+              next: "E1" },
+            { text: "Put the notepad away somewhere and go look for treats again",
+              next: "G1" }
+        ]
+    },
+    E1: {
+        background: "Apt119.png",
+        dialogue: "Near the top of the page, you see a prompt.",
+        dialogueStyle: "narrator", dialoguePosition: "top",
+        music: "catCafe2",
+        showNotepad: true
+    },
+    G1: {
+        background: "Apt119.png",
+        dialogue: "As you go to put the notepad away, you notice a post-script at the bottom.",
+        dialogueStyle: "narrator", dialoguePosition: "top",
+        showPostscript: true,
+        next: "credits"
+    },
+    credits: {
+        background: null,
+        isCredits: true
+    }
+};
+
+// ── DOM refs ─────────────────────────────────────────────────────────────────
+const titleScreen    = document.getElementById('title-screen');
+const bgEl           = document.getElementById('background');
+const spriteDeer     = document.getElementById('sprite-maildeer');
+const dialogueBox    = document.getElementById('dialogue-box');
+const dialogueText   = document.getElementById('dialogue-text');
+const speakerName    = document.getElementById('speaker-name');
+const choicesCont    = document.getElementById('choices-container');
+const inputCont      = document.getElementById('input-container');
+const nameInput      = document.getElementById('name-input');
+const submitBtn      = document.getElementById('submit-name-btn');
+const mBubble        = document.getElementById('m-bubble');
+const notepadDisplay = document.getElementById('notepad-display');
+const notepadAway    = document.getElementById('notepad-away-btn');
+const postscript     = document.getElementById('postscript-display');
+const creditsBox     = document.getElementById('credits-box');
+const creditLine     = document.getElementById('credit-line');
+const backBtn        = document.getElementById('back-btn');
+const fwdBtn         = document.getElementById('fwd-btn');
+const volBtn         = document.getElementById('vol-btn');
+const screenFade     = document.getElementById('screen-fade');
+const knock1         = document.getElementById('knock1');
+const knock2         = document.getElementById('knock2');
+const container      = document.getElementById('cutscene-container');
+
+// ── Typewriter ────────────────────────────────────────────────────────────────
+function clearTypewriter() {
+    if (typewriterTid) { clearTimeout(typewriterTid); typewriterTid = null; }
+}
+
+function typeText(el, raw, onDone) {
+    clearTypewriter();
+    el.innerHTML = "";
+
+    // Parse speed markers into char list
+    const speedMs = { normal: 38, slow: 130, fast: 12 };
+    const chars = [];
+    let speed = "normal", i = 0;
+
+    while (i < raw.length) {
+        if (raw.startsWith("(...)", i))       { speed = "slow";   i += 5; }
+        else if (raw.startsWith("(/...)", i)) { speed = "normal"; i += 6; }
+        else if (raw.startsWith("(---)", i))  { speed = "fast";   i += 5; }
+        else if (raw.startsWith("(/---)", i)) { speed = "normal"; i += 6; }
+        else { chars.push({ c: raw[i], d: speedMs[speed] }); i++; }
+    }
+
+    let idx = 0;
+    function next() {
+        if (idx >= chars.length) { if (onDone) onDone(); return; }
+        const { c, d } = chars[idx++];
+        el.innerHTML += (c === '\n') ? '<br>' : c;
+        typewriterTid = setTimeout(next, d);
+    }
+    next();
+}
+
+// ── Scene state clear ─────────────────────────────────────────────────────────
+function clearState() {
+    clearTypewriter();
+    titleScreen.classList.remove('visible');
+    choicesCont.classList.remove('visible');
+    choicesCont.innerHTML = '';
+    inputCont.classList.remove('visible');
+    spriteDeer.classList.remove('visible');
+    notepadDisplay.classList.remove('visible');
+    postscript.classList.remove('visible');
+    creditsBox.classList.remove('visible');
+    knock1.classList.remove('visible');
+    knock2.classList.remove('visible');
+    mBubble.classList.remove('visible');
+    if (mBubbleTid)  { clearInterval(mBubbleTid); mBubbleTid = null; }
+    if (autoNextTid) { clearTimeout(autoNextTid);  autoNextTid = null; }
+}
+
+// ── loadScene ─────────────────────────────────────────────────────────────────
+function loadScene(id, pushHistory = true) {
+    if (pushHistory && currentSceneId) sceneHistory.push(currentSceneId);
+    currentSceneId = id;
+
+    const scene = scenes[id];
+    clearState();
+
+    // Background
+    if (scene.background) {
+        bgEl.src = ASSET_BASE + "/" + scene.background;
+        bgEl.style.display = 'block';
+    } else {
+        bgEl.src = '';
+        bgEl.style.display = 'none';
+    }
+
+    // Sprite
+    if (scene.sprite === 'maildeer') spriteDeer.classList.add('visible');
+
+    // Music (only on scene where track changes)
+    if (scene.music) playMusic(scene.music);
+
+    // Title screen branch
+    if (scene.showTitle) {
+        dialogueBox.style.visibility = 'hidden';
+        titleScreen.classList.add('visible');
+        updateControls();
+        return;
+    }
+
+    // Credits branch
+    if (scene.isCredits) {
+        document.body.style.cursor = 'default';
+        dialogueBox.style.visibility = 'hidden';
+        runCredits();
+        updateControls();
+        return;
+    }
+
+    // Dialogue
+    dialogueBox.style.visibility = 'hidden';
+    dialogueBox.className = '';
+    dialogueBox.classList.add(
+        (scene.dialogueStyle || 'narrator') + '-style',
+        'position-' + (scene.dialoguePosition || 'bottom')
+    );
+    if (scene.speaker) {
+        speakerName.textContent = scene.speaker;
+        speakerName.style.display = 'block';
+    } else {
+        speakerName.style.display = 'none';
+    }
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        dialogueBox.style.visibility = 'visible';
+    }));
+
+    // Substitute name token
+    let rawDialogue = (scene.dialogue || '').replace('{NAME}', favKidName || 'them');
+
+    typeText(dialogueText, rawDialogue, () => {
+        if (scene.knockEffect)   triggerKnock();
+        if (scene.choices)       showChoices(scene.choices);
+        if (scene.showInput)     showInput();
+        if (scene.deerExit)      spriteDeer.classList.remove('visible');
+        if (scene.showNotepad)   setTimeout(() => notepadDisplay.classList.add('visible'), 400);
+        if (scene.showPostscript) setTimeout(() => postscript.classList.add('visible'), 700);
+        if (scene.autoNext) {
+            autoNextTid = setTimeout(() => loadScene(scene.autoNext), scene.autoNextDelay || 2000);
+        }
+    });
+
+    updateControls();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function triggerKnock() {
+    [knock1, knock2].forEach((el, i) => {
+        setTimeout(() => el.classList.add('visible'),    i * 280);
+        setTimeout(() => el.classList.remove('visible'), i * 280 + 1600);
+    });
+}
+
+function showChoices(choices) {
+    choicesCont.innerHTML = '';
+    choices.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = ch.text;
+        const go = (e) => { e.stopPropagation(); loadScene(ch.next); };
+        btn.addEventListener('click', go);
+        btn.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault(); loadScene(ch.next); }, { passive: false });
+        choicesCont.appendChild(btn);
+    });
+    choicesCont.classList.add('visible');
+}
+
+function showInput() {
+    inputCont.classList.add('visible');
+    nameInput.value = '';
+    setTimeout(() => nameInput.focus(), 100);
+    mBubbleIdx = 0;
+    mBubbleTid = setInterval(() => {
+        mBubble.textContent = mMessages[mBubbleIdx % mMessages.length];
+        mBubble.classList.add('visible');
+        mBubbleIdx++;
+        setTimeout(() => mBubble.classList.remove('visible'), 4500);
+    }, 15000);
+}
+
+function handleNameSubmit() {
+    const val = nameInput.value.trim();
+    if (!val) {
+        nameInput.classList.remove('shake');
+        void nameInput.offsetWidth;
+        nameInput.classList.add('shake');
+        mBubble.textContent = mMessages[mBubbleIdx % mMessages.length];
+        mBubbleIdx++;
+        mBubble.classList.add('visible');
+        setTimeout(() => mBubble.classList.remove('visible'), 3000);
+        return;
+    }
+    favKidName = val;
+    loadScene('C1a');
+}
+
+function advance() {
+    const scene = scenes[currentSceneId];
+    if (!scene) return;
+    if (scene.choices || scene.isEnd || scene.showInput || scene.showNotepad) return;
+    if (scene.next) loadScene(scene.next);
+}
+
+function updateControls() {
+    const scene = scenes[currentSceneId];
+    backBtn.style.display = sceneHistory.length > 0 ? 'inline-block' : 'none';
+    const canFwd = scene && !scene.choices && !scene.showInput && !scene.showNotepad && !scene.isEnd && !scene.showTitle && scene.next;
+    fwdBtn.style.display = canFwd ? 'inline-block' : 'none';
+}
+
+function goBack() {
+    if (!sceneHistory.length) return;
+    const prev = sceneHistory.pop();
+    loadScene(prev, false);
+}
+
+// ── Credits ───────────────────────────────────────────────────────────────────
+const creditEntries = [
+    "Happy Mother's Day",
+    "Created by\nGrant Schatzman",
+    "Music by\nWill Weisenfeld (Baths · Geotic)\nfor \"Bee and Puppycat\"",
+    "Love you, momma"
+];
+
+function runCredits() {
+    creditsBox.classList.add('visible');
+    let idx = 0;
+    function showNext() {
+        if (idx >= creditEntries.length) return;
+        creditLine.classList.remove('visible');
+        creditLine.innerHTML = creditEntries[idx].replace(/\n/g, '<br>');
+        setTimeout(() => {
+            creditLine.classList.add('visible');
+            idx++;
+            if (idx < creditEntries.length) {
+                setTimeout(() => {
+                    creditLine.classList.remove('visible');
+                    setTimeout(showNext, 900);
+                }, 3200);
+            }
+        }, 200);
+    }
+    showNext();
+}
+
+// ── Event listeners ───────────────────────────────────────────────────────────
+
+// Name submit
+submitBtn.addEventListener('click',   e => { e.stopPropagation(); handleNameSubmit(); });
+submitBtn.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault(); handleNameSubmit(); }, { passive: false });
+nameInput.addEventListener('keydown',  e => { if (e.key === 'Enter') { e.stopPropagation(); handleNameSubmit(); } });
+
+// Notepad buttons
+notepadAway.addEventListener('click', e => {
+    e.stopPropagation();
+    notepadDisplay.classList.remove('visible');
+    loadScene('G1');
+});
+notepadAway.addEventListener('touchend', e => {
+    e.stopPropagation(); e.preventDefault();
+    notepadDisplay.classList.remove('visible');
+    loadScene('G1');
+}, { passive: false });
+
+// Back button
+backBtn.addEventListener('click',    e => { e.stopPropagation(); goBack(); });
+backBtn.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault(); goBack(); }, { passive: false });
+
+// Forward button
+fwdBtn.addEventListener('click',    e => { e.stopPropagation(); advance(); });
+fwdBtn.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault(); advance(); }, { passive: false });
+
+// Volume button
+function cycleVolume() {
+    volIdx = (volIdx + 1) % 3;
+    masterVol = volLevels[volIdx];
+    volBtn.innerHTML = volLabels[volIdx];
+    if (currentTrackKey) audioTracks[currentTrackKey].volume = masterVol;
+}
+volBtn.addEventListener('click',    e => { e.stopPropagation(); cycleVolume(); });
+volBtn.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault(); cycleVolume(); }, { passive: false });
+
+// Container click → advance (guards all interactive children)
+container.addEventListener('click', e => {
+    if (e.target.closest('#controls')          ||
+        e.target.closest('#choices-container') ||
+        e.target.closest('#input-container')   ||
+        e.target.closest('#notepad-display')   ||
+        e.target.closest('#postscript-display')||
+        e.target.closest('#credits-box'))       return;
+    advance();
+});
+
+// Keyboard advance
+document.addEventListener('keydown', e => {
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') advance();
+});
+
+// Double-tap zoom prevention
+let lastTap = 0;
+document.addEventListener('touchend', e => {
+    if (Date.now() - lastTap < 300) e.preventDefault();
+    lastTap = Date.now();
+}, { passive: false });
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+updateControls();
+loadScene('title', false);
+</script>
+</body>
+</html>
