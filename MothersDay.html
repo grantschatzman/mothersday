@@ -277,7 +277,7 @@ body {
     transition: opacity 0.6s ease;
     text-align: center;
 }
-#postscript-display.visible { opacity: 1; }
+#postscript-display.visible { opacity: 1; pointer-events: auto; }
 
 /* Credits */
 #credits-box {
@@ -397,11 +397,11 @@ body {
 
 @media (max-width: 600px) {
     #cutscene-container { max-height: 100vh; }
-    #dialogue-box  { font-size: 15px; }
-    .choice-btn    { font-size: 15px; padding: 12px 14px; }
+    #dialogue-box  { font-size: 18px; }
+    .choice-btn    { font-size: 16px; padding: 12px 14px; }
     #name-input    { font-size: 16px; } /* 16px prevents iOS auto-zoom */
-    #notepad-display { font-size: 13px; }
-    .notepad-btn   { font-size: 12px; padding: 6px 10px; }
+    #notepad-display { font-size: 15px; }
+    .notepad-btn   { font-size: 13px; padding: 6px 10px; }
     #title-text    { font-size: clamp(15px, 5vw, 28px); }
 }
 @media (max-width: 1400px) and (orientation: landscape) {
@@ -519,20 +519,18 @@ Object.entries(MUSIC_TRACKS).forEach(([key, src]) => {
 function unlockAudio() {
     if (audioUnlocked) return;
     audioUnlocked = true;
-    // a.load() resets the element state on Android where a prior blocked play()
-    // leaves the element in a degraded state and subsequent play() calls silently fail.
-    Object.entries(audioTracks).forEach(([key, a]) => {
-        a.load();
-        a.currentTime = 0;
-        a.volume = 0;
-        a.play().then(() => {
-            if (key !== currentTrackKey) {
-                a.pause();
-                a.currentTime = 0;
-            } else {
-                fadeVol(a, 0, masterVol, 1500);
-            }
+    // Never called play() before first gesture, so elements are pristine (no degraded state).
+    if (currentTrackKey) {
+        const track = audioTracks[currentTrackKey];
+        track.volume = 0;
+        track.play().then(() => {
+            fadeVol(track, 0, masterVol, 1500);
         }).catch(() => {});
+    }
+    Object.entries(audioTracks).forEach(([key, a]) => {
+        if (key !== currentTrackKey) {
+            a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {});
+        }
     });
 }
 document.addEventListener('touchstart', unlockAudio, { once: true });
@@ -558,8 +556,11 @@ function playMusic(key) {
     const track = audioTracks[key];
     track.currentTime = 0;
     track.volume = 0;
-    track.play().catch(() => {});
-    fadeVol(track, 0, masterVol, 2000);
+    if (audioUnlocked) {
+        track.play().catch(() => {});
+        fadeVol(track, 0, masterVol, 2000);
+    }
+    // If not yet unlocked, unlockAudio starts playback on first user gesture
 }
 
 // ── State ────────────────────────────────────────────────────────────────────
@@ -1024,6 +1025,10 @@ notepadAway.addEventListener('touchend', e => {
     loadScene('G1');
 }, { passive: false });
 
+// Postscript — tap the card to advance to credits
+postscript.addEventListener('click',    e => { e.stopPropagation(); advance(); });
+postscript.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault(); advance(); }, { passive: false });
+
 // Back button
 backBtn.addEventListener('click',    e => { e.stopPropagation(); goBack(); });
 backBtn.addEventListener('touchend', e => { e.stopPropagation(); e.preventDefault(); goBack(); }, { passive: false });
@@ -1048,7 +1053,6 @@ container.addEventListener('click', e => {
         e.target.closest('#choices-container') ||
         e.target.closest('#input-container')   ||
         e.target.closest('#notepad-display')   ||
-        e.target.closest('#postscript-display')||
         e.target.closest('#credits-box'))       return;
     advance();
 });
