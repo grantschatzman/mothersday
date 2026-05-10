@@ -397,9 +397,12 @@ body {
 
 @media (max-width: 600px) {
     #cutscene-container { max-height: 100vh; }
-    .notepad-btn { font-size: 11px; padding: 6px 10px; }
-    #title-text { font-size: clamp(15px, 5vw, 28px); }
-    .choice-btn { padding: 12px 14px; }
+    #dialogue-box  { font-size: 15px; }
+    .choice-btn    { font-size: 15px; padding: 12px 14px; }
+    #name-input    { font-size: 16px; } /* 16px prevents iOS auto-zoom */
+    #notepad-display { font-size: 13px; }
+    .notepad-btn   { font-size: 12px; padding: 6px 10px; }
+    #title-text    { font-size: clamp(15px, 5vw, 28px); }
 }
 @media (max-width: 1400px) and (orientation: landscape) {
     #choices-container { bottom: 18%; }
@@ -516,9 +519,19 @@ Object.entries(MUSIC_TRACKS).forEach(([key, src]) => {
 function unlockAudio() {
     if (audioUnlocked) return;
     audioUnlocked = true;
+    // a.load() resets the element state on Android where a prior blocked play()
+    // leaves the element in a degraded state and subsequent play() calls silently fail.
     Object.entries(audioTracks).forEach(([key, a]) => {
+        a.load();
+        a.currentTime = 0;
+        a.volume = 0;
         a.play().then(() => {
-            if (key !== currentTrackKey) a.pause();
+            if (key !== currentTrackKey) {
+                a.pause();
+                a.currentTime = 0;
+            } else {
+                fadeVol(a, 0, masterVol, 1500);
+            }
         }).catch(() => {});
     });
 }
