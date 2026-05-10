@@ -553,8 +553,10 @@ function playMusic(key) {
 let sceneHistory   = [];
 let currentSceneId = null;
 let favKidName     = "";
-let typewriterTid  = null;
-let autoNextTid    = null;
+let typewriterTid     = null;
+let typewriterRunning = false;
+let typewriterSkipFn  = null;
+let autoNextTid       = null;
 let mBubbleTid     = null;
 let mBubbleIdx     = 0;
 
@@ -751,13 +753,14 @@ const container      = document.getElementById('cutscene-container');
 // ── Typewriter ────────────────────────────────────────────────────────────────
 function clearTypewriter() {
     if (typewriterTid) { clearTimeout(typewriterTid); typewriterTid = null; }
+    typewriterRunning = false;
+    typewriterSkipFn  = null;
 }
 
 function typeText(el, raw, onDone) {
     clearTypewriter();
     el.innerHTML = "";
 
-    // Parse speed markers into char list
     const speedMs = { normal: 38, slow: 130, fast: 12 };
     const chars = [];
     let speed = "normal", i = 0;
@@ -770,9 +773,23 @@ function typeText(el, raw, onDone) {
         else { chars.push({ c: raw[i], d: speedMs[speed] }); i++; }
     }
 
+    const fullHtml = chars.map(({c}) => c === '\n' ? '<br>' : c).join('');
+
+    typewriterRunning = true;
+    typewriterSkipFn = () => {
+        clearTypewriter();
+        el.innerHTML = fullHtml;
+        if (onDone) onDone();
+    };
+
     let idx = 0;
     function next() {
-        if (idx >= chars.length) { if (onDone) onDone(); return; }
+        if (idx >= chars.length) {
+            typewriterRunning = false;
+            typewriterSkipFn  = null;
+            if (onDone) onDone();
+            return;
+        }
         const { c, d } = chars[idx++];
         el.innerHTML += (c === '\n') ? '<br>' : c;
         typewriterTid = setTimeout(next, d);
@@ -926,6 +943,7 @@ function handleNameSubmit() {
 }
 
 function advance() {
+    if (typewriterRunning && typewriterSkipFn) { typewriterSkipFn(); return; }
     const scene = scenes[currentSceneId];
     if (!scene) return;
     if (scene.choices || scene.isEnd || scene.showInput || scene.showNotepad) return;
